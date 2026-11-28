@@ -21,7 +21,6 @@ concurrency:
 
 jobs:
   version:
-    name: Version
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -31,7 +30,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Generate Version
+      - name: Generate version
         id: version
         uses: actions/github-script@v9
         env:
@@ -72,7 +71,6 @@ jobs:
             await core.summary.addTable([['Version', `v${version}`], ['Commit', commit]]).write();
 
   release:
-    name: Release
     needs: version
     runs-on: ubuntu-latest
     environment: release
@@ -95,17 +93,17 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Build Plugins
+      - name: Build plugins
         run: |
           dotnet build --configuration Release -p:Version=$VERSION
           dotnet build --configuration Release.Emby -p:Version=$VERSION
 
-      - name: Generate Manifest
+      - name: Generate manifest
         run: |
           python3 -m pip install packaging
           python3 scripts/manifest.py Jellyfin.Plugin.MetaTube/bin/Jellyfin.MetaTube@v$VERSION.zip
 
-      - name: Upload Plugins
+      - name: Upload plugins
         uses: softprops/action-gh-release@v3
         with:
           body: _Auto Released by Actions_
@@ -115,7 +113,7 @@ jobs:
             Jellyfin.Plugin.MetaTube/bin/Jellyfin.MetaTube@v${{ env.VERSION }}.zip
             Jellyfin.Plugin.MetaTube/bin/Emby.MetaTube@v${{ env.VERSION }}.zip
 
-      - name: Publish Manifest
+      - name: Publish manifest
         run: |
           git config user.name  'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
