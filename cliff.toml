@@ -11,7 +11,7 @@ No user-facing changes.
 {%- endfor %}
 {% endfor %}
 {%- if previous.version %}
-**Full Changelog**: https://github.com/metatube-community/jellyfin-plugin-metatube/compare/{{ previous.version }}...{{ version }}
+**Full Changelog**: https://github.com/{{ remote.github.owner }}/{{ remote.github.repo }}/compare/{{ previous.version }}...{{ version }}
 {% endif %}
 """
 trim = true
