@@ -44,11 +44,13 @@ public static class TranslationHelper
     private static async Task<string> TranslateAsync(string q, string from, string to,
         CancellationToken cancellationToken)
     {
-        var engine = Configuration.TranslationEngine;
+        // Read the configuration once so the engine and its parameters stay consistent.
+        var config = Configuration;
+        var engine = config.TranslationEngine;
         if (!Engines.TryGetValue(engine, out var options))
             throw new ArgumentException($"Invalid translation engine: {engine}");
 
-        var nv = options.BuildParameters(Configuration);
+        var nv = options.BuildParameters(config);
 
         await Semaphore.WaitAsync(cancellationToken);
 
