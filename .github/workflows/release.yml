@@ -33,13 +33,13 @@ jobs:
 
             const now = new Date();
             const version = inputVersion ? inputVersion.replace(/^v/, '') : `${format(now)}.0`;
-            const m = version.match(/^(\d{4})\.(\d{1,2})(\d{2})\.(\d{1,2})(\d{2})\.\d+$/);
+            const m = version.match(/^(\d{4})\.(\d{1,2})(\d{2})\.(\d{1,2})(\d{2})\.(\d{1,5})$/);
             const date = m && new Date(Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5]));
-            if (!m || !version.startsWith(`${format(date)}.`)) {
+            if (!m || version !== `${format(date)}.${Number(m[6])}` || Number(m[6]) > 65534) {
               return core.setFailed(`Invalid version: ${inputVersion}`);
             }
-            if (date > now) {
-              return core.setFailed(`Version ${version} is later than the current UTC time`);
+            if (date < new Date(now).setUTCSeconds(0, 0) || date > now.getTime() + 3600_000) {
+              return core.setFailed(`Version ${version} must be between now and 1 hour later in UTC`);
             }
 
             const { clone_url: cloneUrl, html_url: htmlUrl } = context.payload.repository;
