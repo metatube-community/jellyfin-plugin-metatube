@@ -11,55 +11,42 @@ public static class TranslationHelper
 
     private static readonly SemaphoreSlim Semaphore = new(1);
 
-    private static PluginConfiguration Configuration => Plugin.Instance.Configuration;
+    private static readonly Dictionary<TranslationEngine, EngineOptions> Engines = new()
+    {
+        // Limit Baidu API request rate to 1 rps.
+        [TranslationEngine.Baidu] = new EngineOptions(1000, c => new NameValueCollection
+        {
+            { "baidu-app-id", c.BaiduAppId },
+            { "baidu-app-key", c.BaiduAppKey }
+        }),
+        // Limit Google API request rate to 10 rps.
+        [TranslationEngine.Google] = new EngineOptions(100, c => new NameValueCollection
+        {
+            { "google-api-key", c.GoogleApiKey },
+            { "google-api-url", c.GoogleApiUrl }
+        }),
+        [TranslationEngine.GoogleFree] = new EngineOptions(100, _ => new NameValueCollection()),
+        [TranslationEngine.DeepL] = new EngineOptions(100, c => new NameValueCollection
+        {
+            { "deepl-api-key", c.DeepLApiKey },
+            { "deepl-api-url", c.DeepLApiUrl }
+        }),
+        [TranslationEngine.OpenAi] = new EngineOptions(1000, c => new NameValueCollection
+        {
+            { "openai-api-key", c.OpenAiApiKey },
+            { "openai-api-url", c.OpenAiApiUrl },
+            { "openai-model", c.OpenAiModel }
+        })
+    };
 
-    private static async Task<string> TranslateAsync(string q, string from, string to,
+    private static async Task<string> TranslateAsync(string q, string from, string to, PluginConfiguration config,
         CancellationToken cancellationToken)
     {
-        int millisecondsDelay;
-        var nv = new NameValueCollection();
-        switch (Configuration.TranslationEngine)
-        {
-            case TranslationEngine.Baidu:
-                millisecondsDelay = 1000; // Limit Baidu API request rate to 1 rps.
-                nv.Add(new NameValueCollection
-                {
-                    { "baidu-app-id", Configuration.BaiduAppId },
-                    { "baidu-app-key", Configuration.BaiduAppKey }
-                });
-                break;
-            case TranslationEngine.Google:
-                millisecondsDelay = 100; // Limit Google API request rate to 10 rps.
-                nv.Add(new NameValueCollection
-                {
-                    { "google-api-key", Configuration.GoogleApiKey },
-                    { "google-api-url", Configuration.GoogleApiUrl }
-                });
-                break;
-            case TranslationEngine.GoogleFree:
-                millisecondsDelay = 100;
-                nv.Add(new NameValueCollection());
-                break;
-            case TranslationEngine.DeepL:
-                millisecondsDelay = 100;
-                nv.Add(new NameValueCollection
-                {
-                    { "deepl-api-key", Configuration.DeepLApiKey },
-                    { "deepl-api-url", Configuration.DeepLApiUrl }
-                });
-                break;
-            case TranslationEngine.OpenAi:
-                millisecondsDelay = 1000;
-                nv.Add(new NameValueCollection
-                {
-                    { "openai-api-key", Configuration.OpenAiApiKey },
-                    { "openai-api-url", Configuration.OpenAiApiUrl },
-                    { "openai-model", Configuration.OpenAiModel }
-                });
-                break;
-            default:
-                throw new ArgumentException($"Invalid translation engine: {Configuration.TranslationEngine}");
-        }
+        var engine = config.TranslationEngine;
+        if (!Engines.TryGetValue(engine, out var options))
+            throw new ArgumentException($"Invalid translation engine: {engine}");
+
+        var nv = options.BuildParameters(config);
 
         await Semaphore.WaitAsync(cancellationToken);
 
@@ -67,9 +54,9 @@ public static class TranslationHelper
         {
             async Task<string> TranslateWithDelay()
             {
-                await Task.Delay(millisecondsDelay, cancellationToken);
+                await Task.Delay(options.MillisecondsDelay, cancellationToken);
                 return (await ApiClient
-                    .TranslateAsync(q, from, to, Configuration.TranslationEngine.ToString(), nv, cancellationToken)
+                    .TranslateAsync(q, from, to, engine.ToString(), nv, cancellationToken)
                     .ConfigureAwait(false)).TranslatedText;
             }
 
@@ -86,11 +73,14 @@ public static class TranslationHelper
         if (string.Equals(to, JapaneseLanguageCode, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException($"language not allowed: {to}");
 
-        if (Configuration.TranslationMode is TranslationMode.Title or TranslationMode.Both && !string.IsNullOrWhiteSpace(m.Title))
-            m.Title = await TranslateAsync(m.Title, AutoLanguageCode, to, cancellationToken);
+        // Use one config snapshot for both fields.
+        var config = Plugin.Instance.Configuration;
 
-        if (Configuration.TranslationMode is TranslationMode.Summary or TranslationMode.Both && !string.IsNullOrWhiteSpace(m.Summary))
-            m.Summary = await TranslateAsync(m.Summary, AutoLanguageCode, to, cancellationToken);
+        if (config.TranslationMode is TranslationMode.Title or TranslationMode.Both && !string.IsNullOrWhiteSpace(m.Title))
+            m.Title = await TranslateAsync(m.Title, AutoLanguageCode, to, config, cancellationToken);
+
+        if (config.TranslationMode is TranslationMode.Summary or TranslationMode.Both && !string.IsNullOrWhiteSpace(m.Summary))
+            m.Summary = await TranslateAsync(m.Summary, AutoLanguageCode, to, config, cancellationToken);
     }
 
     private static async Task<T> RetryAsync<T>(Func<Task<T>> func, int maxAttempts,
@@ -110,4 +100,8 @@ public static class TranslationHelper
             await Task.Delay(TimeSpan.FromMilliseconds(500 * (1 << (attempt - 1))), cancellationToken);
         }
     }
+
+    private sealed record EngineOptions(
+        int MillisecondsDelay,
+        Func<PluginConfiguration, NameValueCollection> BuildParameters);
 }
