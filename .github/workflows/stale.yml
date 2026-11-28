@@ -4,13 +4,20 @@ on:
   schedule:
     - cron: "0 10 * * *"
 
+permissions:
+  actions: write
+  issues: write
+  pull-requests: write
+
 jobs:
   stale:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/stale@v11
         with:
-          stale-issue-message: 'This issue is stale because it has been open 60 days with no activity. Remove stale label or comment or this will be closed in 7 days'
+          stale-issue-message: >-
+            This issue is stale because it has been open 30 days with no activity.
+            Remove stale label or comment or this will be closed in 7 days
           exempt-issue-labels: 'question,bug,enhancement'
           days-before-stale: 30
           days-before-close: 7
