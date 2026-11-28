@@ -30,10 +30,10 @@ public static partial class ApiClient
         var query = HttpUtility.ParseQueryString(string.Empty);
         foreach (string key in nv) query.Add(key, nv.Get(key));
 
-        // Reject urls without a scheme, e.g., `localhost:8080`, which UriBuilder misparses.
+        // Require an http(s) scheme.
         var server = Plugin.Instance.Configuration.Server;
         if (!ServerUrlRegex().IsMatch(server ?? string.Empty))
-            throw new InvalidOperationException($"Invalid server url: '{server}', it must match {ServerUrlRegex()}");
+            throw new InvalidOperationException($"Server url must match {ServerUrlRegex()}: {server}");
 
         // Build URL
         var uriBuilder = new UriBuilder(server);
