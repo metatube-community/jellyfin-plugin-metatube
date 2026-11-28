@@ -22,9 +22,7 @@ public static partial class ApiClient
     private const string BackdropImageApi = "/v1/images/backdrop";
     private const string TranslateApi = "/v1/translate";
 
-    private const string ServerUrlPattern = @"^https?://\S+$";
-
-    [GeneratedRegex(ServerUrlPattern, RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^https?://\S+$", RegexOptions.IgnoreCase)]
     private static partial Regex ServerUrlRegex();
 
     private static string ComposeUrl(string path, NameValueCollection nv)
@@ -35,7 +33,7 @@ public static partial class ApiClient
         // Reject urls without a scheme, e.g., `localhost:8080`, which UriBuilder misparses.
         var server = Plugin.Instance.Configuration.Server;
         if (!ServerUrlRegex().IsMatch(server ?? string.Empty))
-            throw new InvalidOperationException($"Invalid server url: '{server}', it must match {ServerUrlPattern}");
+            throw new InvalidOperationException($"Invalid server url: '{server}', it must match {ServerUrlRegex()}");
 
         // Build URL
         var uriBuilder = new UriBuilder(server);
