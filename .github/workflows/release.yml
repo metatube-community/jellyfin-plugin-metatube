@@ -21,6 +21,10 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-tags: true
+
       - name: Generate version
         id: version
         uses: actions/github-script@v9
@@ -32,6 +36,10 @@ jobs:
             const format = (d) =>
               `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}${pad(d.getUTCDate())}` +
               `.${d.getUTCHours()}${pad(d.getUTCMinutes())}`;
+            const compare = (a, b) => {
+              const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+              return x.map((n, i) => n - y[i]).find((d) => d !== 0) ?? 0;
+            };
 
             const now = new Date();
             const version = inputVersion ? inputVersion.replace(/^v/, '') : `${format(now)}.0`;
@@ -40,26 +48,26 @@ jobs:
             if (!m || version !== `${format(date)}.${Number(m[6])}` || Number(m[6]) > 65534) {
               return core.setFailed(`Invalid version: ${inputVersion}`);
             }
-            if (date < new Date(now).setUTCSeconds(0, 0) || date > now.getTime() + 3600_000) {
-              return core.setFailed(`Version ${version} must be within 1 hour from now in UTC`);
+            if (date > now.getTime() + 3600_000) {
+              return core.setFailed(`Version ${version} is more than 1 hour later than now in UTC`);
             }
 
-            const { clone_url: cloneUrl, html_url: htmlUrl } = context.payload.repository;
-            const tag = await exec.exec(
-              'git',
-              ['ls-remote', '--exit-code', '--tags', cloneUrl, `refs/tags/v${version}`],
-              { ignoreReturnCode: true },
-            );
-            if (tag === 0) {
-              return core.setFailed(`Tag v${version} already exists`);
-            } else if (tag !== 2) {
-              return core.setFailed(`Failed to check tag v${version}`);
+            const tags = await exec.getExecOutput('git', ['tag', '--list', 'v*'], { silent: true });
+            const latest = tags.stdout
+              .split('\n')
+              .map((tag) => tag.slice(1))
+              .filter((v) => /^\d+\.\d+\.\d+\.\d+$/.test(v))
+              .sort(compare)
+              .pop();
+            if (latest && compare(version, latest) <= 0) {
+              return core.setFailed(`Version ${version} must be later than the latest v${latest}`);
             }
 
             core.setOutput('version', version);
             await core.summary.addTable([
               ['Version', `v${version}`],
-              ['Commit', `<a href="${htmlUrl}/commit/${context.sha}">${context.sha}</a>`],
+              ['Latest', latest ? `v${latest}` : '-'],
+              ['Commit', context.sha],
             ]).write();
 
   release:
