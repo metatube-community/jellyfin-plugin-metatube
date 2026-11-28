@@ -39,8 +39,6 @@ public static class TranslationHelper
         })
     };
 
-    private static PluginConfiguration Configuration => Plugin.Instance.Configuration;
-
     private static async Task<string> TranslateAsync(string q, string from, string to, PluginConfiguration config,
         CancellationToken cancellationToken)
     {
@@ -76,7 +74,7 @@ public static class TranslationHelper
             throw new ArgumentException($"language not allowed: {to}");
 
         // Read the configuration once so the mode, engine and parameters stay consistent across fields.
-        var config = Configuration;
+        var config = Plugin.Instance.Configuration;
 
         if (config.TranslationMode is TranslationMode.Title or TranslationMode.Both && !string.IsNullOrWhiteSpace(m.Title))
             m.Title = await TranslateAsync(m.Title, AutoLanguageCode, to, config, cancellationToken);
