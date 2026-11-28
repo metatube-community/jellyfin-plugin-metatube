@@ -2,6 +2,7 @@ using System.Collections.Specialized;
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.RegularExpressions;
 using System.Web;
 using Jellyfin.Plugin.MetaTube.Metadata;
 #if __EMBY__
@@ -10,7 +11,7 @@ using MediaBrowser.Common.Net;
 
 namespace Jellyfin.Plugin.MetaTube;
 
-public static class ApiClient
+public static partial class ApiClient
 {
     private const string ActorInfoApi = "/v1/actors";
     private const string MovieInfoApi = "/v1/movies";
@@ -21,13 +22,21 @@ public static class ApiClient
     private const string BackdropImageApi = "/v1/images/backdrop";
     private const string TranslateApi = "/v1/translate";
 
+    [GeneratedRegex("^https?://", RegexOptions.IgnoreCase)]
+    private static partial Regex ServerUrlRegex();
+
     private static string ComposeUrl(string path, NameValueCollection nv)
     {
         var query = HttpUtility.ParseQueryString(string.Empty);
         foreach (string key in nv) query.Add(key, nv.Get(key));
 
+        // Require an http(s) scheme.
+        var server = Plugin.Instance.Configuration.Server;
+        if (!ServerUrlRegex().IsMatch(server ?? string.Empty))
+            throw new InvalidOperationException($"Server url '{server}' does not match {ServerUrlRegex()}");
+
         // Build URL
-        var uriBuilder = new UriBuilder(Plugin.Instance.Configuration.Server);
+        var uriBuilder = new UriBuilder(server);
         uriBuilder.Path = $"{uriBuilder.Path.TrimEnd('/')}/{path.TrimStart('/')}";
         uriBuilder.Query = query.ToString() ?? string.Empty;
         return uriBuilder.ToString();
