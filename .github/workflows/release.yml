@@ -1,0 +1,112 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Generate Version
+        id: version
+        uses: actions/github-script@v9
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        with:
+          script: |
+            const input = process.env.INPUT_VERSION;
+            let version = input.replace(/^v/, '');
+            if (!input) {
+              const d = new Date();
+              const pad = (n) => String(n).padStart(2, '0');
+              version = `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}${pad(d.getUTCDate())}.${d.getUTCHours()}${pad(d.getUTCMinutes())}.0`;
+            } else if (!/^\d+\.\d+\.\d+\.\d+$/.test(version)) {
+              return core.setFailed(`Invalid version: ${input}`);
+            }
+
+            try {
+              await github.rest.git.getRef({ ...context.repo, ref: `tags/v${version}` });
+              return core.setFailed(`Tag v${version} already exists`);
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+
+            core.info(`Version: ${version}`);
+            core.setOutput('version', version);
+
+  release:
+    name: Release
+    needs: version
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET Core
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.x'
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Build Plugins
+        run: |
+          dotnet build --configuration Release -p:Version=$VERSION
+          dotnet build --configuration Release.Emby -p:Version=$VERSION
+
+      - name: Generate Manifest
+        run: |
+          python3 -m pip install packaging
+          python3 scripts/manifest.py Jellyfin.Plugin.MetaTube/bin/Jellyfin.MetaTube@v$VERSION.zip
+
+      - name: Upload Plugins
+        uses: softprops/action-gh-release@v3
+        with:
+          body: _Auto Released by Actions_
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          files: |
+            Jellyfin.Plugin.MetaTube/bin/Jellyfin.MetaTube@v${{ env.VERSION }}.zip
+            Jellyfin.Plugin.MetaTube/bin/Emby.MetaTube@v${{ env.VERSION }}.zip
+
+      - name: Publish Manifest
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('fs');
+            const { owner, repo } = context.repo;
+            const { data: tree } = await github.rest.git.createTree({
+              owner,
+              repo,
+              tree: [{ path: 'manifest.json', mode: '100644', type: 'blob', content: fs.readFileSync('manifest.json', 'utf8') }],
+            });
+            const { data: commit } = await github.rest.git.createCommit({
+              owner,
+              repo,
+              message: 'Auto Updated by Actions',
+              tree: tree.sha,
+              parents: [],
+            });
+            await github.rest.git.updateRef({ owner, repo, ref: 'heads/dist', sha: commit.sha, force: true });
