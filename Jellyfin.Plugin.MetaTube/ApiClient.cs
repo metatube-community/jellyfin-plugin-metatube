@@ -26,19 +26,18 @@ public static class ApiClient
         var query = HttpUtility.ParseQueryString(string.Empty);
         foreach (string key in nv) query.Add(key, nv.Get(key));
 
-        // Build URL
-        var uriBuilder = new UriBuilder(Plugin.Instance.Configuration.Server)
-        {
-            Path = path,
-            Query = query.ToString() ?? string.Empty
-        };
+        // Build URL, appending the API path to the server's base path (if any).
+        var uriBuilder = new UriBuilder(Plugin.Instance.Configuration.Server);
+        uriBuilder.Path = $"{uriBuilder.Path.TrimEnd('/')}/{path.TrimStart('/')}";
+        uriBuilder.Query = query.ToString() ?? string.Empty;
         return uriBuilder.ToString();
     }
 
     private static string ComposeImageApiUrl(string path, string provider, string id, string url = default,
         double ratio = -1, double position = -1, bool auto = false, string badge = default)
     {
-        return ComposeUrl($"{path}/{provider}/{id}", new NameValueCollection
+        var apiPath = $"{path}/{Uri.EscapeDataString(provider)}/{Uri.EscapeDataString(id)}";
+        return ComposeUrl(apiPath, new NameValueCollection
         {
             { "url", url },
             { "ratio", ratio.ToString("R", CultureInfo.InvariantCulture) },
@@ -51,7 +50,8 @@ public static class ApiClient
 
     private static string ComposeInfoApiUrl(string path, string provider, string id, bool lazy)
     {
-        return ComposeUrl($"{path}/{provider}/{id}", new NameValueCollection
+        var apiPath = $"{path}/{Uri.EscapeDataString(provider)}/{Uri.EscapeDataString(id)}";
+        return ComposeUrl(apiPath, new NameValueCollection
         {
             { "lazy", lazy.ToString() }
         });
