@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint-pr-title:
+  lint-title:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
