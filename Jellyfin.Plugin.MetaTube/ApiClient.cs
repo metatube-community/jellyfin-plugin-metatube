@@ -33,7 +33,7 @@ public static partial class ApiClient
         // Require an http(s) scheme.
         var server = Plugin.Instance.Configuration.Server;
         if (!ServerUrlRegex().IsMatch(server ?? string.Empty))
-            throw new InvalidOperationException($"Server url must match {ServerUrlRegex()}: {server}");
+            throw new InvalidOperationException($"Server url '{server}' does not match {ServerUrlRegex()}");
 
         // Build URL
         var uriBuilder = new UriBuilder(server);
