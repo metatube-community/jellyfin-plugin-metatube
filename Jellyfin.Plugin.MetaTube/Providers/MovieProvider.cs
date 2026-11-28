@@ -286,7 +286,7 @@ public partial class MovieProvider : BaseProvider, IRemoteMetadataProvider<Movie
                     result.Provider, result.Id, result.Images.First(), 0.5, true);
             }
         }
-        catch (Exception e)
+        catch (Exception e) when (!cancellationToken.IsCancellationRequested)
         {
             Logger.Error("Get actor image error: {0} ({1})", actor.Name, e.Message);
         }
@@ -322,7 +322,7 @@ public partial class MovieProvider : BaseProvider, IRemoteMetadataProvider<Movie
 
             Logger.Warn("No matching movie found on AVBASE for {0}", m.Id);
         }
-        catch (Exception e)
+        catch (Exception e) when (!cancellationToken.IsCancellationRequested)
         {
             Logger.Error("Convert to real actor names error: {0} ({1})", m.Number, e.Message);
         }
@@ -360,7 +360,7 @@ public partial class MovieProvider : BaseProvider, IRemoteMetadataProvider<Movie
             Logger.Info("Translate movie info language: {0} => {1}", m.Number, language);
             await TranslationHelper.TranslateAsync(m, language, cancellationToken);
         }
-        catch (Exception e)
+        catch (Exception e) when (!cancellationToken.IsCancellationRequested)
         {
             Logger.Error("Translate error: {0}", e.Message);
         }
