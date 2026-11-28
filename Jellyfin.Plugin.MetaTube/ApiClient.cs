@@ -128,7 +128,7 @@ public static partial class ApiClient
     public static async Task<HttpResponseMessage> GetImageResponse(string url, CancellationToken cancellationToken)
 #endif
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Add("User-Agent", DefaultUserAgent);
         var response = await HttpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
 #if __EMBY__
