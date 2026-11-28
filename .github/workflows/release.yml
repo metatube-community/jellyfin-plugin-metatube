@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version'
+        description: 'Release version in UTC time, e.g., 2006.128.918.0 (defaults to now)'
         required: false
         type: string
 
@@ -30,13 +30,18 @@ jobs:
           script: |
             const { version: inputVersion = '' } = context.payload.inputs;
 
-            const d = new Date();
             const pad = (n) => String(n).padStart(2, '0');
-            const version = inputVersion
-              ? inputVersion.replace(/^v/, '')
-              : `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}${pad(d.getUTCDate())}.${d.getUTCHours()}${pad(d.getUTCMinutes())}.0`;
-            if (!/^\d+\.\d+\.\d+\.\d+$/.test(version)) {
+            const format = (d) => `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}${pad(d.getUTCDate())}.${d.getUTCHours()}${pad(d.getUTCMinutes())}`;
+
+            const now = new Date();
+            const version = inputVersion ? inputVersion.replace(/^v/, '') : `${format(now)}.0`;
+            const m = version.match(/^(\d{4})\.(\d{1,2})(\d{2})\.(\d{1,2})(\d{2})\.\d+$/);
+            const date = m && new Date(Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5]));
+            if (!m || !version.startsWith(`${format(date)}.`)) {
               return core.setFailed(`Invalid version: ${inputVersion}`);
+            }
+            if (date > now) {
+              return core.setFailed(`Version ${version} is later than the current UTC time`);
             }
 
             const tag = await exec.exec('git', ['ls-remote', '--exit-code', '--tags', 'origin', `refs/tags/v${version}`], { ignoreReturnCode: true });
