@@ -38,7 +38,7 @@ public static class ApiClient
     private static string ComposeImageApiUrl(string path, string provider, string id, string url = default,
         double ratio = -1, double position = -1, bool auto = false, string badge = default)
     {
-        return ComposeUrl(Path.Combine(path, provider, id), new NameValueCollection
+        return ComposeUrl($"{path}/{provider}/{id}", new NameValueCollection
         {
             { "url", url },
             { "ratio", ratio.ToString("R", CultureInfo.InvariantCulture) },
@@ -51,7 +51,7 @@ public static class ApiClient
 
     private static string ComposeInfoApiUrl(string path, string provider, string id, bool lazy)
     {
-        return ComposeUrl(Path.Combine(path, provider, id), new NameValueCollection
+        return ComposeUrl($"{path}/{provider}/{id}", new NameValueCollection
         {
             { "lazy", lazy.ToString() }
         });
