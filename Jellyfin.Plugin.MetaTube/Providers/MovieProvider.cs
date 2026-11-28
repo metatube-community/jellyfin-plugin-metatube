@@ -34,6 +34,9 @@ public partial class MovieProvider : BaseProvider, IRemoteMetadataProvider<Movie
 
     private static readonly string[] AvBaseSupportedProviderNames = { "DUGA", "FANZA", "Getchu", "MGS" };
 
+    [GeneratedRegex(@"[\s\[\]\(\)【】（）]")]
+    private static partial Regex TitleNoiseRegex();
+
 #if __EMBY__
     public MetadataFeatures[] Features => new[]
         { MetadataFeatures.Collections, MetadataFeatures.Adult, MetadataFeatures.RequiredSetup };
@@ -349,9 +352,6 @@ public partial class MovieProvider : BaseProvider, IRemoteMetadataProvider<Movie
             return s.Trim();
         }
     }
-
-    [GeneratedRegex(@"[\s\[\]\(\)【】（）]")]
-    private static partial Regex TitleNoiseRegex();
 
     private async Task TranslateMovieInfo(Metadata.MovieInfo m, string language, CancellationToken cancellationToken)
     {
