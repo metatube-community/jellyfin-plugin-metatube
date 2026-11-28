@@ -104,8 +104,8 @@ jobs:
       - name: Upload plugins
         uses: softprops/action-gh-release@v3
         with:
-          body: _Auto Released by Actions_
           tag_name: v${{ env.VERSION }}
+          generate_release_notes: true
           target_commitish: ${{ github.sha }}
           files: |
             Jellyfin.Plugin.MetaTube/bin/Jellyfin.MetaTube@v${{ env.VERSION }}.zip
