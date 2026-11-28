@@ -29,23 +29,21 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          filter: tree:0
 
       - name: Generate version
         id: version
         uses: actions/github-script@v9
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-          INPUT_COMMIT: ${{ inputs.commit }}
         with:
           script: |
-            const { INPUT_VERSION: inputVersion, INPUT_COMMIT: inputCommit } = process.env;
+            const { version: inputVersion = '', commit: inputCommit = '' } = context.payload.inputs;
 
-            let version = inputVersion.replace(/^v/, '');
-            if (!inputVersion) {
-              const d = new Date();
-              const pad = (n) => String(n).padStart(2, '0');
-              version = `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}${pad(d.getUTCDate())}.${d.getUTCHours()}${pad(d.getUTCMinutes())}.0`;
-            } else if (!/^\d+\.\d+\.\d+\.\d+$/.test(version)) {
+            const d = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const version = inputVersion
+              ? inputVersion.replace(/^v/, '')
+              : `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}${pad(d.getUTCDate())}.${d.getUTCHours()}${pad(d.getUTCMinutes())}.0`;
+            if (!/^\d+\.\d+\.\d+\.\d+$/.test(version)) {
               return core.setFailed(`Invalid version: ${inputVersion}`);
             }
 
