@@ -66,7 +66,6 @@ jobs:
             core.setOutput('version', version);
             await core.summary.addTable([
               ['Version', `v${version}`],
-              ['Latest', latest ? `v${latest}` : '-'],
               ['Commit', context.sha],
             ]).write();
 
