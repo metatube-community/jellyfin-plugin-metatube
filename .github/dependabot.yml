@@ -5,11 +5,11 @@ updates:
     schedule:
       interval: "weekly"
     commit-message:
-      prefix: "chore"
+      prefix: "chore(actions)"
     labels:
       - "dependencies"
       - "actions"
     groups:
-      github-actions:
+      actions:
         patterns:
           - "*"
