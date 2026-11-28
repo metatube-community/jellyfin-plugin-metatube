@@ -22,7 +22,7 @@ public static partial class ApiClient
     private const string BackdropImageApi = "/v1/images/backdrop";
     private const string TranslateApi = "/v1/translate";
 
-    [GeneratedRegex(@"^https?://\S+$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("^https?://", RegexOptions.IgnoreCase)]
     private static partial Regex ServerUrlRegex();
 
     private static string ComposeUrl(string path, NameValueCollection nv)
