@@ -29,7 +29,9 @@ jobs:
             const { version: inputVersion = '' } = context.payload.inputs;
 
             const pad = (n) => String(n).padStart(2, '0');
-            const format = (d) => `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}${pad(d.getUTCDate())}.${d.getUTCHours()}${pad(d.getUTCMinutes())}`;
+            const format = (d) =>
+              `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}${pad(d.getUTCDate())}` +
+              `.${d.getUTCHours()}${pad(d.getUTCMinutes())}`;
 
             const now = new Date();
             const version = inputVersion ? inputVersion.replace(/^v/, '') : `${format(now)}.0`;
@@ -39,11 +41,15 @@ jobs:
               return core.setFailed(`Invalid version: ${inputVersion}`);
             }
             if (date < new Date(now).setUTCSeconds(0, 0) || date > now.getTime() + 3600_000) {
-              return core.setFailed(`Version ${version} must be between now and 1 hour later in UTC`);
+              return core.setFailed(`Version ${version} must be within 1 hour from now in UTC`);
             }
 
             const { clone_url: cloneUrl, html_url: htmlUrl } = context.payload.repository;
-            const tag = await exec.exec('git', ['ls-remote', '--exit-code', '--tags', cloneUrl, `refs/tags/v${version}`], { ignoreReturnCode: true });
+            const tag = await exec.exec(
+              'git',
+              ['ls-remote', '--exit-code', '--tags', cloneUrl, `refs/tags/v${version}`],
+              { ignoreReturnCode: true },
+            );
             if (tag === 0) {
               return core.setFailed(`Tag v${version} already exists`);
             } else if (tag !== 2) {
@@ -51,7 +57,10 @@ jobs:
             }
 
             core.setOutput('version', version);
-            await core.summary.addTable([['Version', `v${version}`], ['Commit', `<a href="${htmlUrl}/commit/${context.sha}">${context.sha}</a>`]]).write();
+            await core.summary.addTable([
+              ['Version', `v${version}`],
+              ['Commit', `<a href="${htmlUrl}/commit/${context.sha}">${context.sha}</a>`],
+            ]).write();
 
   release:
     needs: version
