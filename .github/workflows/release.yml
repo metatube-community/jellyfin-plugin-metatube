@@ -44,8 +44,9 @@ jobs:
             const now = new Date();
             const version = inputVersion ? inputVersion.replace(/^v/, '') : `${format(now)}.0`;
             const m = version.match(/^(\d{4})\.(\d{1,2})(\d{2})\.(\d{1,2})(\d{2})\.(\d{1,5})$/);
-            const date = m && new Date(Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5]));
-            if (!m || version !== `${format(date)}.${Number(m[6])}` || Number(m[6]) > 65534) {
+            const [, year, month, day, hour, minute, build] = m ?? [];
+            const date = m && new Date(Date.UTC(year, month - 1, day, hour, minute));
+            if (!m || version !== `${format(date)}.${Number(build)}` || build > 65534) {
               return core.setFailed(`Invalid version: ${inputVersion}`);
             }
             if (date > now.getTime() + 3600_000) {
@@ -58,7 +59,7 @@ jobs:
               .map((tag) => tag.slice(1))
               .filter((v) => /^\d+\.\d+\.\d+\.\d+$/.test(v))
               .sort(compare)
-              .pop();
+              .at(-1);
             if (latest && compare(version, latest) <= 0) {
               return core.setFailed(`Version ${version} must be later than the latest v${latest}`);
             }
