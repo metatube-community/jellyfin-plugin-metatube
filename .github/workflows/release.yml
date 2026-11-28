@@ -21,8 +21,6 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
-
       - name: Generate version
         id: version
         uses: actions/github-script@v9
@@ -44,7 +42,8 @@ jobs:
               return core.setFailed(`Version ${version} is later than the current UTC time`);
             }
 
-            const tag = await exec.exec('git', ['ls-remote', '--exit-code', '--tags', 'origin', `refs/tags/v${version}`], { ignoreReturnCode: true });
+            const { clone_url: cloneUrl, html_url: htmlUrl } = context.payload.repository;
+            const tag = await exec.exec('git', ['ls-remote', '--exit-code', '--tags', cloneUrl, `refs/tags/v${version}`], { ignoreReturnCode: true });
             if (tag === 0) {
               return core.setFailed(`Tag v${version} already exists`);
             } else if (tag !== 2) {
@@ -52,9 +51,7 @@ jobs:
             }
 
             core.setOutput('version', version);
-            const { owner, repo } = context.repo;
-            const commitUrl = `${context.serverUrl}/${owner}/${repo}/commit/${context.sha}`;
-            await core.summary.addTable([['Version', `v${version}`], ['Commit', `<a href="${commitUrl}">${context.sha}</a>`]]).write();
+            await core.summary.addTable([['Version', `v${version}`], ['Commit', `<a href="${htmlUrl}/commit/${context.sha}">${context.sha}</a>`]]).write();
 
   release:
     needs: version
