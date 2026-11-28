@@ -73,7 +73,7 @@ public static class TranslationHelper
         if (string.Equals(to, JapaneseLanguageCode, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException($"language not allowed: {to}");
 
-        // Read the configuration once so the mode, engine and parameters stay consistent across fields.
+        // Use one config snapshot for both fields.
         var config = Plugin.Instance.Configuration;
 
         if (config.TranslationMode is TranslationMode.Title or TranslationMode.Both && !string.IsNullOrWhiteSpace(m.Title))
