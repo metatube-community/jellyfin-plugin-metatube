@@ -23,9 +23,9 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.MetaTube.Providers;
 
 #if __EMBY__
-public class MovieProvider : BaseProvider, IRemoteMetadataProvider<Movie, MovieInfo>, IHasOrder, IHasMetadataFeatures
+public partial class MovieProvider : BaseProvider, IRemoteMetadataProvider<Movie, MovieInfo>, IHasOrder, IHasMetadataFeatures
 #else
-public class MovieProvider : BaseProvider, IRemoteMetadataProvider<Movie, MovieInfo>, IHasOrder
+public partial class MovieProvider : BaseProvider, IRemoteMetadataProvider<Movie, MovieInfo>, IHasOrder
 #endif
 {
     private const string AvBase = "AVBASE";
@@ -345,10 +345,13 @@ public class MovieProvider : BaseProvider, IRemoteMetadataProvider<Movie, MovieI
                 return string.Empty;
 
             s = s.ToLowerInvariant();
-            s = Regex.Replace(s, @"[\s\[\]\(\)【】（）]", "");
+            s = TitleNoiseRegex().Replace(s, string.Empty);
             return s.Trim();
         }
     }
+
+    [GeneratedRegex(@"[\s\[\]\(\)【】（）]")]
+    private static partial Regex TitleNoiseRegex();
 
     private async Task TranslateMovieInfo(Metadata.MovieInfo m, string language, CancellationToken cancellationToken)
     {

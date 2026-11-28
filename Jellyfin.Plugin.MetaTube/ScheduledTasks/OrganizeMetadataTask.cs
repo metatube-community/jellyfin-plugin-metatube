@@ -16,7 +16,7 @@ using Jellyfin.Data.Enums;
 
 namespace Jellyfin.Plugin.MetaTube.ScheduledTasks;
 
-public class OrganizeMetadataTask : IScheduledTask
+public partial class OrganizeMetadataTask : IScheduledTask
 {
     private readonly ILibraryManager _libraryManager;
     private readonly ILogger _logger;
@@ -145,10 +145,16 @@ public class OrganizeMetadataTask : IScheduledTask
 
     private const string ChineseSubtitle = "中文字幕";
 
+    [GeneratedRegex(@"[-_\s]")]
+    private static partial Regex TagSeparatorRegex();
+
+    [GeneratedRegex(@"\.(ch[ist]|zho?(-(cn|hk|sg|tw))?)\.(ass|srt|ssa|smi|sub|idx|psb|vtt)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ChineseSubtitleFileRegex();
+
     private static bool HasTag(string filename, string tag)
     {
-        var r = new Regex(@"[-_\s]", RegexOptions.Compiled);
-        return r.Split(filename).Contains(tag, StringComparer.OrdinalIgnoreCase);
+        return TagSeparatorRegex().Split(filename).Contains(tag, StringComparer.OrdinalIgnoreCase);
     }
 
     private static bool HasTag(string filename, params string[] tags)
@@ -172,8 +178,7 @@ public class OrganizeMetadataTask : IScheduledTask
 
     private static bool HasExternalChineseSubtitle(string basename, IEnumerable<string> files)
     {
-        var r = new Regex(@"\.(ch[ist]|zho?(-(cn|hk|sg|tw))?)\.(ass|srt|ssa|smi|sub|idx|psb|vtt)$",
-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        var r = ChineseSubtitleFileRegex();
         return files.Any(name => r.IsMatch(name) &&
                                  r.Replace(name, string.Empty)
                                      .Equals(basename, StringComparison.OrdinalIgnoreCase));
