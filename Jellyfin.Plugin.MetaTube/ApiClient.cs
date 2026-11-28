@@ -27,11 +27,9 @@ public static class ApiClient
         foreach (string key in nv) query.Add(key, nv.Get(key));
 
         // Build URL
-        var uriBuilder = new UriBuilder(Plugin.Instance.Configuration.Server)
-        {
-            Path = path,
-            Query = query.ToString() ?? string.Empty
-        };
+        var uriBuilder = new UriBuilder(Plugin.Instance.Configuration.Server);
+        uriBuilder.Path = $"{uriBuilder.Path.TrimEnd('/')}/{path.TrimStart('/')}";
+        uriBuilder.Query = query.ToString() ?? string.Empty;
         return uriBuilder.ToString();
     }
 
