@@ -11,7 +11,6 @@ public static class TranslationHelper
 
     private static readonly SemaphoreSlim Semaphore = new(1);
 
-    // Request delay (to stay within each engine's rate limit) and API parameters per engine.
     private static readonly Dictionary<TranslationEngine, EngineOptions> Engines = new()
     {
         // Limit Baidu API request rate to 1 rps.
