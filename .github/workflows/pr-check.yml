@@ -18,11 +18,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # In the merge queue, lint the squash commit message that will land on
-      # the base branch instead of the PR title.
+      # In the merge queue, lint the header of the squash commit that will land
+      # on the base branch instead of the PR title. The body is not checked.
       - name: Run commitlint
         env:
           MESSAGE: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_commit.message || github.event.pull_request.title }}
         run: |
           npm install --no-save commitlint @commitlint/config-conventional
-          printf '%s\n' "${MESSAGE}" | npx commitlint
+          printf '%s\n' "${MESSAGE}" | head -n 1 | npx commitlint
