@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      latest: ${{ steps.version.outputs.latest }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -65,6 +66,7 @@ jobs:
             }
 
             core.setOutput('version', version);
+            core.setOutput('latest', latest);
             await core.summary.addTable([
               ['Version', `v${version}`],
               ['Commit', context.sha],
@@ -107,7 +109,7 @@ jobs:
         id: notes
         uses: orhun/git-cliff-action@v4
         with:
-          args: --unreleased --tag v${{ env.VERSION }}
+          args: v${{ needs.version.outputs.latest }}..HEAD --tag v${{ env.VERSION }}
 
       - name: Upload plugins
         uses: softprops/action-gh-release@v3
