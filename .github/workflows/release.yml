@@ -80,6 +80,8 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Setup .NET Core
         uses: actions/setup-dotnet@v6
@@ -101,10 +103,16 @@ jobs:
           python3 -m pip install packaging
           python3 scripts/manifest.py Jellyfin.Plugin.MetaTube/bin/Jellyfin.MetaTube@v$VERSION.zip
 
+      - name: Generate release notes
+        id: notes
+        uses: orhun/git-cliff-action@v4
+        with:
+          args: --unreleased --tag v${{ env.VERSION }}
+
       - name: Upload plugins
         uses: softprops/action-gh-release@v3
         with:
-          body: _Auto Released by Actions_
+          body_path: ${{ steps.notes.outputs.changelog }}
           tag_name: v${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
           files: |
