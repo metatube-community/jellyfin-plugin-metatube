@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version in UTC time, e.g., 2006.128.918.0 (defaults to now)'
+        description: 'Release version'
         required: false
         type: string
 
