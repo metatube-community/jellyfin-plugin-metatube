@@ -41,11 +41,9 @@ public static class TranslationHelper
 
     private static PluginConfiguration Configuration => Plugin.Instance.Configuration;
 
-    private static async Task<string> TranslateAsync(string q, string from, string to,
+    private static async Task<string> TranslateAsync(string q, string from, string to, PluginConfiguration config,
         CancellationToken cancellationToken)
     {
-        // Read the configuration once so the engine and its parameters stay consistent.
-        var config = Configuration;
         var engine = config.TranslationEngine;
         if (!Engines.TryGetValue(engine, out var options))
             throw new ArgumentException($"Invalid translation engine: {engine}");
@@ -77,11 +75,14 @@ public static class TranslationHelper
         if (string.Equals(to, JapaneseLanguageCode, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException($"language not allowed: {to}");
 
-        if (Configuration.TranslationMode is TranslationMode.Title or TranslationMode.Both && !string.IsNullOrWhiteSpace(m.Title))
-            m.Title = await TranslateAsync(m.Title, AutoLanguageCode, to, cancellationToken);
+        // Read the configuration once so the mode, engine and parameters stay consistent across fields.
+        var config = Configuration;
 
-        if (Configuration.TranslationMode is TranslationMode.Summary or TranslationMode.Both && !string.IsNullOrWhiteSpace(m.Summary))
-            m.Summary = await TranslateAsync(m.Summary, AutoLanguageCode, to, cancellationToken);
+        if (config.TranslationMode is TranslationMode.Title or TranslationMode.Both && !string.IsNullOrWhiteSpace(m.Title))
+            m.Title = await TranslateAsync(m.Title, AutoLanguageCode, to, config, cancellationToken);
+
+        if (config.TranslationMode is TranslationMode.Summary or TranslationMode.Both && !string.IsNullOrWhiteSpace(m.Summary))
+            m.Summary = await TranslateAsync(m.Summary, AutoLanguageCode, to, config, cancellationToken);
     }
 
     private static async Task<T> RetryAsync<T>(Func<Task<T>> func, int maxAttempts,
