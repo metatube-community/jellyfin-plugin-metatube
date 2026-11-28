@@ -1,7 +1,10 @@
 [changelog]
 body = """
 ## What's Changed
-{% for group, commits in commits | group_by(attribute="group") %}
+{% if not commits %}
+No user-facing changes.
+{% endif %}
+{%- for group, commits in commits | group_by(attribute="group") %}
 ### {{ group | striptags | trim }}
 {% for commit in commits %}
 - {{ commit.message | upper_first }}
