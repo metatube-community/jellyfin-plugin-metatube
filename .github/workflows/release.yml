@@ -1,0 +1,123 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-tags: true
+
+      - name: Generate version
+        id: version
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { version: inputVersion = '' } = context.payload.inputs;
+
+            const pad = (n) => String(n).padStart(2, '0');
+            const format = (d) =>
+              `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}${pad(d.getUTCDate())}` +
+              `.${d.getUTCHours()}${pad(d.getUTCMinutes())}`;
+            const compare = (a, b) => {
+              const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+              return x.map((n, i) => n - y[i]).find((d) => d !== 0) ?? 0;
+            };
+
+            const now = new Date();
+            const version = inputVersion ? inputVersion.replace(/^v/, '') : `${format(now)}.0`;
+            const m = version.match(/^(\d{4})\.(\d{1,2})(\d{2})\.(\d{1,2})(\d{2})\.(\d{1,5})$/);
+            const [, year, month, day, hour, minute, build] = m ?? [];
+            const date = m && new Date(Date.UTC(year, month - 1, day, hour, minute));
+            if (!m || version !== `${format(date)}.${Number(build)}` || build > 65534) {
+              return core.setFailed(`Invalid version: ${inputVersion}`);
+            }
+            if (date > now.getTime() + 3600_000) {
+              return core.setFailed(`Version ${version} is more than 1 hour later than now in UTC`);
+            }
+
+            const tags = await exec.getExecOutput('git', ['tag', '--list', 'v*'], { silent: true });
+            const latest = tags.stdout
+              .split('\n')
+              .map((tag) => tag.slice(1))
+              .filter((v) => /^\d+\.\d+\.\d+\.\d+$/.test(v))
+              .sort(compare)
+              .at(-1);
+            if (latest && compare(version, latest) <= 0) {
+              return core.setFailed(`Version ${version} must be later than the latest v${latest}`);
+            }
+
+            core.setOutput('version', version);
+            await core.summary.addTable([
+              ['Version', `v${version}`],
+              ['Commit', context.sha],
+            ]).write();
+
+  release:
+    needs: version
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET Core
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.x'
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - name: Build plugins
+        run: |
+          dotnet build --configuration Release -p:Version=$VERSION
+          dotnet build --configuration Release.Emby -p:Version=$VERSION
+
+      - name: Generate manifest
+        run: |
+          python3 -m pip install packaging
+          python3 scripts/manifest.py Jellyfin.Plugin.MetaTube/bin/Jellyfin.MetaTube@v$VERSION.zip
+
+      - name: Upload plugins
+        uses: softprops/action-gh-release@v3
+        with:
+          body: _Auto Released by Actions_
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          files: |
+            Jellyfin.Plugin.MetaTube/bin/Jellyfin.MetaTube@v${{ env.VERSION }}.zip
+            Jellyfin.Plugin.MetaTube/bin/Emby.MetaTube@v${{ env.VERSION }}.zip
+
+      - name: Publish manifest
+        run: |
+          git config user.name  'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          git checkout --orphan dist
+          git rm -rf .
+          git add manifest.json
+          git commit -m "Auto Updated by Actions"
+          git push -f -u origin dist
