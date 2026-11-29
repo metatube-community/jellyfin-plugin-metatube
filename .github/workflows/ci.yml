@@ -36,3 +36,17 @@ jobs:
 
       - name: Run yamllint
         run: yamllint --strict --format github .
+
+  dotnet-format:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Release, Release.Emby]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Run dotnet format
+        env:
+          Configuration: ${{ matrix.configuration }}
+        run: dotnet format --verify-no-changes
