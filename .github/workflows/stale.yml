@@ -21,6 +21,8 @@ jobs:
           stale-pr-message: >-
             This pull request is stale because it has been open 30 days with no activity.
             Remove stale label or comment or this will be closed in 7 days.
+          stale-issue-label: "stale"
+          stale-pr-label: "stale"
           exempt-issue-labels: "bug,enhancement"
           days-before-stale: 30
           days-before-close: 7
