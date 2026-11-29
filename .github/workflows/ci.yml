@@ -1,4 +1,4 @@
-name: PR Check
+name: CI
 
 on:
   pull_request:
@@ -13,10 +13,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint-title:
+  commitlint:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .commitlintrc.yml
+          sparse-checkout-cone-mode: false
 
       # In the merge queue, lint the header of the squash commit that will land
       # on the base branch instead of the PR title. The body is not checked.
@@ -26,5 +31,29 @@ jobs:
             ${{ github.event_name == 'merge_group' && github.event.merge_group.head_commit.message
             || github.event.pull_request.title }}
         run: |
-          npm install --no-save commitlint @commitlint/config-conventional
-          printf '%s\n' "${MESSAGE}" | head -n 1 | npx commitlint
+          printf '%s\n' "${MESSAGE}" | head -n 1 |
+            npx --yes -p @commitlint/cli@21 -p @commitlint/config-conventional@21 commitlint
+
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Release, Release.Emby]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET Core
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.x'
+
+      # MSBuild reads environment variables as properties, so this selects the
+      # configuration and checks the code under its preprocessor symbols.
+      - name: Check formatting
+        env:
+          Configuration: ${{ matrix.configuration }}
+        run: dotnet format --verify-no-changes
