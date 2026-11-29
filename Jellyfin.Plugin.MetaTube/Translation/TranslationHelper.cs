@@ -76,16 +76,11 @@ public static class TranslationHelper
         // Use one config snapshot for both fields.
         var config = Plugin.Instance.Configuration;
 
-        if (Includes(config.TranslationMode, TranslationMode.Title) && !string.IsNullOrWhiteSpace(m.Title))
+        if ((config.TranslationMode is TranslationMode.Title or TranslationMode.Both) && !string.IsNullOrWhiteSpace(m.Title))
             m.Title = await TranslateAsync(m.Title, AutoLanguageCode, to, config, cancellationToken);
 
-        if (Includes(config.TranslationMode, TranslationMode.Summary) && !string.IsNullOrWhiteSpace(m.Summary))
+        if ((config.TranslationMode is TranslationMode.Summary or TranslationMode.Both) && !string.IsNullOrWhiteSpace(m.Summary))
             m.Summary = await TranslateAsync(m.Summary, AutoLanguageCode, to, config, cancellationToken);
-    }
-
-    private static bool Includes(TranslationMode mode, TranslationMode field)
-    {
-        return mode == field || mode == TranslationMode.Both;
     }
 
     private static async Task<T> RetryAsync<T>(Func<Task<T>> func, int maxAttempts,
