@@ -88,20 +88,13 @@ jobs:
         with:
           dotnet-version: '10.x'
 
-      - name: Setup Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.14'
-
       - name: Build plugins
         run: |
           dotnet build --configuration Release -p:Version=$VERSION
           dotnet build --configuration Release.Emby -p:Version=$VERSION
 
       - name: Generate manifest
-        run: |
-          python3 -m pip install packaging
-          python3 scripts/manifest.py Jellyfin.Plugin.MetaTube/bin/Jellyfin.MetaTube@v$VERSION.zip
+        run: python3 scripts/manifest.py Jellyfin.Plugin.MetaTube/bin/Jellyfin.MetaTube@v$VERSION.zip
 
       - name: Generate release notes
         id: notes
