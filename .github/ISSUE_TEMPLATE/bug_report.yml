@@ -8,13 +8,20 @@ body:
       label: Verify steps
       description: Please verify that you've followed these steps
       options:
-        - label: Is this something you can **debug and fix**? Send a pull request! Bug fixes and documentation fixes are welcome.
+        - label: >-
+            Is this something you can **debug and fix**? Send a pull request!
+            Bug fixes and documentation fixes are welcome.
           required: true
 
-        - label: I have read the [Wiki](https://metatube-community.github.io/wiki/), especially the [FAQ](https://metatube-community.github.io/faq/) page.
+        - label: >-
+            I have read the [Wiki](https://metatube-community.github.io/wiki/),
+            especially the [FAQ](https://metatube-community.github.io/faq/) page.
           required: true
 
-        - label: I have searched on the [issue tracker](https://github.com/metatube-community/jellyfin-plugin-metatube/issues) for a related issue.
+        - label: >-
+            I have searched on the
+            [issue tracker](https://github.com/metatube-community/jellyfin-plugin-metatube/issues)
+            for a related issue.
           required: true
 
   - type: dropdown
@@ -75,7 +82,9 @@ body:
     id: server-config
     attributes:
       label: MetaTube Server
-      description: Paste the command line parameters or environment below. Please redact tokens and other sensitive information.
+      description: >-
+        Paste the command line parameters or environment below.
+        Please redact tokens and other sensitive information.
       render: shell
 
   - type: textarea
