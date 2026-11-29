@@ -36,3 +36,13 @@ jobs:
 
       - name: Run yamllint
         run: yamllint --strict --format github .
+
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Run actionlint
+        uses: docker://rhysd/actionlint:latest
+        with:
+          args: -color
