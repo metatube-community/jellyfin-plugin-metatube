@@ -10,6 +10,13 @@ No user-facing changes.
 - {{ commit.message | upper_first }}
 {%- endfor %}
 {% endfor %}
+{%- set new_contributors = github.contributors | filter(attribute="is_first_time", value=true) %}
+{%- if new_contributors | length > 0 %}
+## New Contributors
+{% for contributor in new_contributors %}
+- @{{ contributor.username }} made their first contribution in #{{ contributor.pr_number }}
+{%- endfor %}
+{% endif %}
 {%- if previous.version %}
 **Full Changelog**: https://github.com/{{ remote.github.owner }}/{{ remote.github.repo }}/compare/{{ previous.version }}...{{ version }}
 {% endif %}
