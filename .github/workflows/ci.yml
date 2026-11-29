@@ -2,7 +2,11 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, edited, reopened, synchronize]
+    types:
+      - opened
+      - edited
+      - reopened
+      - synchronize
   merge_group:
 
 permissions:
@@ -16,7 +20,8 @@ jobs:
   commitlint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # In the merge queue, lint the header of the squash commit that will land
       # on the base branch instead of the PR title. The body is not checked.
@@ -34,13 +39,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        configuration: [Release, Release.Emby]
+        configuration:
+          - Release
+          - Release.Emby
     # `dotnet format` has no `--configuration` option, so set it for both
     # steps through an environment variable, which MSBuild reads as a property.
     env:
       Configuration: ${{ matrix.configuration }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Run dotnet build
         run: dotnet build
