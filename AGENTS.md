@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## YAML
+
+- After changing any YAML file, run `yamllint --strict .` and fix what it reports. CI does not run it.
+
 ## Workflows
 
 - Order a workflow's top-level keys as in GitHub's workflow syntax docs: `name`, `run-name`, `on`, `permissions`, `env`, `defaults`, `concurrency`, `jobs`.
