@@ -10,8 +10,7 @@ from datetime import datetime, timezone
 
 DIST_BRANCH = 'dist'
 
-# Leading release segment of a NuGet version, e.g. 10.11.0 in 10.11.0-rc1.
-RELEASE_VERSION = re.compile(r'\d+(?:\.\d+)*')
+BASE_VERSION_PATTERN = re.compile(r'\d+(?:\.\d+)*')
 
 
 def md5sum(filename) -> str:
@@ -25,7 +24,7 @@ def get_jellyfin_version(csproj: str) -> str:
 
     for pkg in root.iter("PackageReference"):
         if pkg.attrib.get("Include") in ("Jellyfin.Controller", "Jellyfin.Model"):
-            if m := RELEASE_VERSION.match(pkg.attrib.get("Version", "")):
+            if m := BASE_VERSION_PATTERN.match(pkg.attrib.get("Version", "")):
                 return m.group()
 
     raise Exception("Jellyfin version not found")
