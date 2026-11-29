@@ -96,6 +96,9 @@ jobs:
         uses: orhun/git-cliff-action@v4
         with:
           args: --unreleased --tag v${{ env.VERSION }}
+        env:
+          GITHUB_REPO: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Upload plugins
         uses: softprops/action-gh-release@v3
