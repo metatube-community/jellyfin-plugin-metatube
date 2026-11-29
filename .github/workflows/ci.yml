@@ -35,6 +35,8 @@ jobs:
       fail-fast: false
       matrix:
         configuration: [Release, Release.Emby]
+    # `dotnet format` has no `--configuration` option, so set it for both
+    # steps through an environment variable, which MSBuild reads as a property.
     env:
       Configuration: ${{ matrix.configuration }}
     steps:
