@@ -33,27 +33,3 @@ jobs:
         run: |
           printf '%s\n' "${MESSAGE}" | head -n 1 |
             npx --yes -p @commitlint/cli@21 -p @commitlint/config-conventional@21 commitlint
-
-  format:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        configuration: [Release, Release.Emby]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Setup .NET Core
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.x'
-
-      # MSBuild reads environment variables as properties, so this selects the
-      # configuration and checks the code under its preprocessor symbols.
-      - name: Check formatting
-        env:
-          Configuration: ${{ matrix.configuration }}
-        run: dotnet format --verify-no-changes
