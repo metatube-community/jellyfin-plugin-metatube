@@ -18,7 +18,7 @@ public class ActorImageProvider : BaseProvider, IRemoteImageProvider, IHasOrder
 #if __EMBY__
     public ActorImageProvider(ILogManager logManager) : base(logManager.CreateLogger<ActorImageProvider>())
 #else
-    public ActorImageProvider( ILogger<ActorImageProvider> logger) : base(logger)
+    public ActorImageProvider(ILogger<ActorImageProvider> logger) : base(logger)
 #endif
     {
     }
