@@ -26,5 +26,5 @@ jobs:
             ${{ github.event_name == 'merge_group' && github.event.merge_group.head_commit.message
             || github.event.pull_request.title }}
         run: |
-          printf '%s\n' "${MESSAGE}" | head -n 1 |
-            npx --yes -p @commitlint/cli@21 -p @commitlint/config-conventional@21 commitlint
+          npm install --no-save commitlint @commitlint/config-conventional
+          printf '%s\n' "${MESSAGE}" | head -n 1 | npx commitlint
