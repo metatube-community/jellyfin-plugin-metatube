@@ -92,20 +92,20 @@ public partial class OrganizeMetadataTask : IScheduledTask
                 {
                     // Add `ChineseSubtitle` genre.
                     case true when !genres.Contains(ChineseSubtitle):
-                    {
-                        genres.Add(ChineseSubtitle);
-                        if (Plugin.Instance.Configuration.EnableBadges)
-                            await SetPrimaryImage(item, Plugin.Instance.Configuration.BadgeUrl, cancellationToken);
-                        break;
-                    }
+                        {
+                            genres.Add(ChineseSubtitle);
+                            if (Plugin.Instance.Configuration.EnableBadges)
+                                await SetPrimaryImage(item, Plugin.Instance.Configuration.BadgeUrl, cancellationToken);
+                            break;
+                        }
                     // Remove `ChineseSubtitle` genre.
                     case false when genres.Contains(ChineseSubtitle):
-                    {
-                        genres.RemoveAll(s => s.Equals(ChineseSubtitle));
-                        if (Plugin.Instance.Configuration.EnableBadges)
-                            await SetPrimaryImage(item, string.Empty, cancellationToken);
-                        break;
-                    }
+                        {
+                            genres.RemoveAll(s => s.Equals(ChineseSubtitle));
+                            if (Plugin.Instance.Configuration.EnableBadges)
+                                await SetPrimaryImage(item, string.Empty, cancellationToken);
+                            break;
+                        }
                 }
             }
             catch (Exception e)
