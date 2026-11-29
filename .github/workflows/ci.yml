@@ -15,13 +15,8 @@ concurrency:
 jobs:
   commitlint:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          sparse-checkout: .commitlintrc.yml
-          sparse-checkout-cone-mode: false
 
       # In the merge queue, lint the header of the squash commit that will land
       # on the base branch instead of the PR title. The body is not checked.
