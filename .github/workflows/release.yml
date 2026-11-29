@@ -83,11 +83,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup .NET Core
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: "10.x"
-
       - name: Build plugins
         run: |
           dotnet build --configuration Release -p:Version=$VERSION -p:ContinuousIntegrationBuild=true
