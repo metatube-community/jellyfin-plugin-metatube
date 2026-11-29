@@ -46,13 +46,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Setup .NET Core
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: "10.x"
-
-      # MSBuild reads environment variables as properties, so this checks the
-      # code under the configuration's preprocessor symbols.
       - name: Run dotnet format
         env:
           Configuration: ${{ matrix.configuration }}
