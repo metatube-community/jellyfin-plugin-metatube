@@ -90,8 +90,8 @@ jobs:
 
       - name: Build plugins
         run: |
-          dotnet build --configuration Release -p:Version=$VERSION
-          dotnet build --configuration Release.Emby -p:Version=$VERSION
+          dotnet build --configuration Release -p:Version=$VERSION -p:ContinuousIntegrationBuild=true
+          dotnet build --configuration Release.Emby -p:Version=$VERSION -p:ContinuousIntegrationBuild=true
 
       - name: Generate manifest
         run: python3 scripts/manifest.py Jellyfin.Plugin.MetaTube/bin/Jellyfin.MetaTube@v$VERSION.zip
