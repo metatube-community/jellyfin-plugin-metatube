@@ -75,7 +75,7 @@ public class MovieImageProvider : BaseProvider, IRemoteImageProvider, IHasOrder
             pid = new Jellyfin.Plugin.MetaTube.Helpers.ProviderId
             {
                 Provider = firstResult.Provider,
-                Id = Uri.EscapeDataString(firstResult.Id),
+                Id = firstResult.Id,
                 Position = pid.Position
             };
             Logger.Info("Get movie info: {0}", pid.ToString());
