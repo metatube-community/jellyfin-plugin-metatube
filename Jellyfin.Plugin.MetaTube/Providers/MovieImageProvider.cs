@@ -32,10 +32,56 @@ public class MovieImageProvider : BaseProvider, IRemoteImageProvider, IHasOrder
 #endif
     {
         var pid = item.GetPid(Plugin.ProviderId);
-        if (string.IsNullOrWhiteSpace(pid.Id) || string.IsNullOrWhiteSpace(pid.Provider))
-            return Enumerable.Empty<RemoteImageInfo>();
+        Metadata.MovieInfo m = null;
 
-        var m = await ApiClient.GetMovieInfoAsync(pid.Provider, pid.Id, cancellationToken);
+        if (!string.IsNullOrWhiteSpace(pid.Id) && !string.IsNullOrWhiteSpace(pid.Provider))
+        {
+            try
+            {
+                m = await ApiClient.GetMovieInfoAsync(pid.Provider, pid.Id, cancellationToken);
+            }
+            catch (Exception e) when (!cancellationToken.IsCancellationRequested)
+            {
+                Logger.Warn("Get movie info failed for {0}: {1}; falling back to search by name",
+                    pid.ToString(), e.Message);
+            }
+        }
+
+        if (m is null)
+        {
+            Logger.Info("Search for movie: {0}", item.Name);
+            var searchResults = await ApiClient.SearchMovieAsync(item.Name, string.Empty, cancellationToken);
+
+            if (Configuration.EnableMovieProviderFilter)
+            {
+                if (Configuration.GetMovieProviderFilter() is { } filter && filter.Any())
+                {
+                    // Filter out mismatched results.
+                    searchResults.RemoveAll(x => !filter.Contains(x.Provider, StringComparer.OrdinalIgnoreCase));
+                    // Reorder results by stable sort.
+                    searchResults = searchResults.OrderBy(
+                        x => filter.FindIndex(s => s.Equals(x.Provider, StringComparison.OrdinalIgnoreCase))).ToList();
+                }
+                else
+                {
+                    Logger.Warn("Movie provider filter enabled but never used");
+                }
+            }
+
+            var firstResult = searchResults.FirstOrDefault();
+            if (firstResult is null)
+                return Enumerable.Empty<RemoteImageInfo>();
+
+            pid = new Jellyfin.Plugin.MetaTube.Helpers.ProviderId
+            {
+                Provider = firstResult.Provider,
+                Id = firstResult.Id,
+                Position = pid.Position
+            };
+            Logger.Info("Get movie info: {0}", pid.ToString());
+            m = await ApiClient.GetMovieInfoAsync(pid.Provider, pid.Id, cancellationToken);
+        }
+
         var images = new List<RemoteImageInfo>
         {
             new()

@@ -52,16 +52,34 @@ public partial class MovieProvider : BaseProvider, IRemoteMetadataProvider<Movie
         CancellationToken cancellationToken)
     {
         var pid = info.GetPid(Plugin.ProviderId);
-        if (string.IsNullOrWhiteSpace(pid.Id) || string.IsNullOrWhiteSpace(pid.Provider))
+        Metadata.MovieInfo m = null;
+
+        if (!string.IsNullOrWhiteSpace(pid.Id) && !string.IsNullOrWhiteSpace(pid.Provider))
         {
-            // Search movies and pick the first result.
-            var firstResult = (await GetSearchResults(info, cancellationToken)).FirstOrDefault();
-            if (firstResult != null) pid = firstResult.GetPid(Plugin.ProviderId);
+            Logger.Info("Get movie info: {0}", pid.ToString());
+            try
+            {
+                m = await ApiClient.GetMovieInfoAsync(pid.Provider, pid.Id, cancellationToken);
+            }
+            catch (Exception e) when (!cancellationToken.IsCancellationRequested)
+            {
+                Logger.Warn("Get movie info failed for {0}: {1}; falling back to search by name",
+                    pid.ToString(), e.Message);
+            }
         }
 
-        Logger.Info("Get movie info: {0}", pid.ToString());
+        if (m is null)
+        {
+            // Search movies by name and pick the first result.
+            var searchInfo = new MovieInfo { Name = info.Name };
+            var firstResult = (await GetSearchResults(searchInfo, cancellationToken)).FirstOrDefault();
+            if (firstResult is null)
+                throw new InvalidOperationException($"No metadata found for {info.Name}");
 
-        var m = await ApiClient.GetMovieInfoAsync(pid.Provider, pid.Id, cancellationToken);
+            pid = firstResult.GetPid(Plugin.ProviderId);
+            Logger.Info("Get movie info: {0}", pid.ToString());
+            m = await ApiClient.GetMovieInfoAsync(pid.Provider, pid.Id, cancellationToken);
+        }
 
         // Preserve original title.
         var originalTitle = m.Title;
